@@ -459,6 +459,13 @@ function renderQ(){
   });
   $('btn-prev').disabled = cur===0;
   $('btn-next').disabled = cur===QS.length-1;
+  /* 交卷按钮:只在最后一题出现,作答满 50% 才可点 */
+  const need = Math.ceil(QS.length/2);
+  const done = answers.filter(a=>a!==null).length;
+  const sb = $('btn-submit');
+  sb.style.display = (cur===QS.length-1) ? '' : 'none';
+  sb.disabled = done < need;
+  sb.textContent = done < need ? `交卷(至少作答 ${need} 题,已答 ${done})` : '交卷';
   updOMR();
 }
 
