@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>认知能力评估 · IQ 估测</title>
+<style>
+  :root{
+    --paper:#F6F7F9;        /* 冷白答题纸 */
+    --rule:#D9DEE7;         /* 答题卡淡蓝格线 */
+    --ink:#1E3A5F;          /* 钢笔藏青 */
+    --ink-soft:#5A6B82;
+    --mark:#D6402E;         /* 阅卷红 / OMR 涂卡色 */
+    --ok:#2E7D5B;
+    --card:#FFFFFF;
+    --mono:"JetBrains Mono","SF Mono",Consolas,"Liberation Mono",monospace;
+    --sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{font-size:16px}
+  body{
+    font-family:var(--sans);color:var(--ink);background:var(--paper);
+    background-image:
+      linear-gradient(var(--rule) 1px, transparent 1px);
+    background-size:100% 2.5rem;
+    min-height:100vh;line-height:1.6;
+  }
+  .wrap{max-width:880px;margin:0 auto;padding:2rem 1.25rem 4rem}
+  header.bar{
+    display:flex;justify-content:space-between;align-items:baseline;
+    border-bottom:3px double var(--ink);padding-bottom:.6rem;margin-bottom:1.6rem;
+  }
+  header.bar h1{font-size:1.15rem;letter-spacing:.18em;font-weight:700}
+  header.bar .formno{font-family:var(--mono);font-size:.75rem;color:var(--ink-soft);letter-spacing:.08em}
+
+  /* ---------- 首页 ---------- */
+  .card{background:var(--card);border:1px solid var(--rule);border-radius:6px;
+    box-shadow:0 2px 8px rgba(30,58,95,.06);padding:2rem;margin-bottom:1.5rem}
+  .intro h2{font-size:1.6rem;margin-bottom:1rem;letter-spacing:.05em}
+  .intro p{margin-bottom:.9rem;color:var(--ink-soft)}
+  .intro .dims{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.6rem;margin:1.2rem 0}
+  .intro .dims span{
+    font-family:var(--mono);font-size:.8rem;border:1px solid var(--ink);
+    border-radius:3px;padding:.4rem .6rem;text-align:center;background:var(--paper)}
+  .notice{border-left:4px solid var(--mark);background:#FDF3F1;padding:.8rem 1rem;
+    font-size:.85rem;color:#7A2A1E;border-radius:0 4px 4px 0;margin:1.2rem 0}
+  .btn{
+    font-family:var(--sans);font-size:1rem;font-weight:600;letter-spacing:.1em;
+    background:var(--ink);color:#fff;border:none;border-radius:4px;
+    padding:.85rem 2.4rem;cursor:pointer;transition:background .15s}
+  .btn:hover{background:#16304F}
+  .btn:focus-visible{outline:3px solid var(--mark);outline-offset:2px}
+  .btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--ink)}
+  .btn.ghost:hover{background:rgba(30,58,95,.06)}
+  .btn:disabled{opacity:.35;cursor:not-allowed}
+
+  /* ---------- 测试页 ---------- */
+  .teststat{display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:.6rem}
+  .timer{font-family:var(--mono);font-size:1.5rem;font-weight:700;letter-spacing:.05em}
+  .timer.low{color:var(--mark)}
+  .qmeta{font-family:var(--mono);font-size:.8rem;color:var(--ink-soft)}
+  .qcat{display:inline-block;font-size:.72rem;border:1px solid var(--ink-soft);
+    border-radius:2px;padding:.1rem .5rem;margin-left:.5rem;letter-spacing:.1em}
+  .qtext{font-size:1.12rem;font-weight:600;margin:1rem 0 1.4rem;white-space:pre-wrap}
+  .qsvg{display:flex;justify-content:center;margin:0 0 1.4rem}
+  .matrix{display:grid;grid-template-columns:repeat(3,72px);gap:6px;
+    background:var(--ink);border:6px solid var(--ink);border-radius:4px}
+  .matrix .mcell{background:#fff;width:72px;height:72px;display:flex;align-items:center;justify-content:center}
+  .matrix .mq{font-family:var(--mono);font-size:1.8rem;color:var(--mark);font-weight:700}
+  .cellsvg{width:60px;height:60px}
+  .opts{display:grid;gap:.7rem}
+  .opts.svgopts{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+  .opt{
+    display:flex;align-items:center;gap:.8rem;border:1.5px solid var(--rule);
+    border-radius:5px;padding:.75rem 1rem;background:#fff;cursor:pointer;
+    transition:border-color .12s, background .12s;font-size:1rem;text-align:left;width:100%;
+    font-family:var(--sans);color:var(--ink)}
+  .opt:hover{border-color:var(--ink)}
+  .opt:focus-visible{outline:3px solid var(--mark);outline-offset:2px}
+  .opt .bub{
+    flex:none;width:1.6rem;height:1.6rem;border:2px solid var(--ink);border-radius:50%;
+    font-family:var(--mono);font-size:.8rem;display:flex;align-items:center;justify-content:center;
+    transition:background .12s,color .12s}
+  .opt.sel{border-color:var(--mark);background:#FDF5F4}
+  .opt.sel .bub{background:var(--mark);border-color:var(--mark);color:#fff}
+  .navrow{display:flex;justify-content:space-between;margin-top:1.6rem;gap:.8rem}
+
+  /* 签名元素:OMR 答题卡进度条 */
+  .omr{
+    margin-top:1.4rem;background:#fff;border:1px solid var(--rule);border-radius:5px;
+    padding:.8rem 1rem;display:flex;flex-wrap:wrap;gap:.45rem;justify-content:center}
+  .omr button{
+    width:1.7rem;height:1.7rem;border-radius:50%;border:1.6px solid var(--ink-soft);
+    background:#fff;font-family:var(--mono);font-size:.62rem;color:var(--ink-soft);
+    cursor:pointer;padding:0;line-height:1}
+  .omr button.done{background:var(--mark);border-color:var(--mark);color:#fff}
+  .omr button.cur{outline:3px solid var(--ink);outline-offset:1.5px}
+
+  /* ---------- 结果页 ---------- */
+  .result-top{text-align:center;padding:2.4rem 1rem 1.6rem}
+  .result-top .lbl{font-family:var(--mono);font-size:.78rem;letter-spacing:.3em;color:var(--ink-soft)}
+  .iqnum{font-family:var(--mono);font-size:5rem;font-weight:700;line-height:1.1;color:var(--mark)}
+  .pct{font-size:.95rem;color:var(--ink-soft)}
+  .bellbox{display:flex;justify-content:center;margin:1rem 0 .4rem}
+  .bands{display:grid;gap:.55rem;margin-top:1rem}
+  .band{display:grid;grid-template-columns:6.5rem 1fr 3.2rem;align-items:center;gap:.7rem;font-size:.85rem}
+  .band .tr{height:.7rem;background:var(--paper);border:1px solid var(--rule);border-radius:99px;overflow:hidden}
+  .band .fl{height:100%;background:var(--ink);border-radius:99px;width:0;transition:width .9s ease}
+  .band .pv{font-family:var(--mono);text-align:right;color:var(--ink-soft)}
+  details.review{margin-top:1.2rem}
+  details.review summary{cursor:pointer;font-weight:600;padding:.4rem 0}
+  .rv{border-top:1px dashed var(--rule);padding:.85rem 0;font-size:.9rem}
+  .rv .tag{font-family:var(--mono);font-size:.72rem;margin-right:.5rem}
+  .rv .good{color:var(--ok)} .rv .bad{color:var(--mark)}
+  .rv .exp{color:var(--ink-soft);font-size:.84rem;margin-top:.25rem}
+  .hidden{display:none}
+  @media (prefers-reduced-motion: reduce){
+    *{transition:none !important;animation:none !important}
+  }
+  @media (max-width:560px){
+    .matrix{grid-template-columns:repeat(3,58px)}
+    .matrix .mcell{width:58px;height:58px}
+    .iqnum{font-size:3.6rem}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="bar">
+    <h1>认知能力评估</h1>
+    <span class="formno">FORM C-25 · 标准化估测卷</span>
+  </header>
+
+  <!-- 首页 -->
+  <section id="scr-intro" class="card intro">
+    <h2>智商(IQ)在线估测</h2>
+    <p>本测验包含 <strong>25 道题</strong>,限时 <strong>20 分钟</strong>,覆盖五个核心认知维度:</p>
+    <div class="dims">
+      <span>数列推理</span><span>逻辑推理</span><span>言语类比</span><span>图形推理</span><span>空间想象</span>
+    </div>
+    <p>题目按难度加权计分,最终按离差智商模型(均值 100,标准差 15)换算成 IQ 估值与人群百分位。作答过程中可前后切换、修改答案;计时结束将自动交卷。</p>
+    <div class="notice">
+      声明:本测验为原创题目的在线估测工具,<strong>未经过临床样本标准化</strong>,结果仅供娱乐与自我参考,不能替代由专业人员施测的韦氏(WAIS)、瑞文(RPM)等标准化智力测验。
+    </div>
+    <button class="btn" id="btn-start">开始测验</button>
+  </section>
+
+  <!-- 测试页 -->
+  <section id="scr-test" class="hidden">
+    <div class="teststat">
+      <div class="qmeta">题目 <span id="qno" style="font-weight:700"></span> / 25 <span class="qcat" id="qcat"></span></div>
+      <div class="timer" id="timer">20:00</div>
+    </div>
+    <div class="card">
+      <div class="qtext" id="qtext"></div>
+      <div class="qsvg" id="qsvg"></div>
+      <div class="opts" id="opts"></div>
+      <div class="navrow">
+        <button class="btn ghost" id="btn-prev">上一题</button>
+        <button class="btn ghost" id="btn-next">下一题</button>
+        <button class="btn" id="btn-submit">交卷</button>
+      </div>
+    </div>
+    <div class="omr" id="omr" aria-label="答题卡进度"></div>
+  </section>
+
+  <!-- 结果页 -->
+  <section id="scr-result" class="hidden">
+    <div class="card result-top">
+      <div class="lbl">ESTIMATED IQ · 估测智商</div>
+      <div class="iqnum" id="iq-num">—</div>
+      <div class="pct" id="iq-pct"></div>
+      <div class="bellbox" id="bell"></div>
+      <div class="pct" id="iq-band"></div>
+    </div>
+    <div class="card">
+      <h3 style="margin-bottom:.8rem">各维度表现</h3>
+      <div class="bands" id="bands"></div>
+      <p class="pct" id="meta-line" style="margin-top:1rem"></p>
+      <details class="review">
+        <summary>查看逐题答案与解析</summary>
+        <div id="review"></div>
+      </details>
+      <div style="margin-top:1.4rem;display:flex;gap:.8rem">
+        <button class="btn" id="btn-retry">重新测验</button>
+      </div>
+      <div class="notice" style="margin-top:1.2rem">
+        再次提醒:此结果为统计估算,受题量、网络环境、当下状态等因素影响,仅供参考。
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+/* ================= SVG 绘图工具 ================= */
+const INK = '#1E3A5F';
+function cellSVG(inner){return `<svg viewBox="0 0 60 60" class="cellsvg" aria-hidden="true">${inner}</svg>`;}
+function shp(type,x,y,r,mode){
+  const f = mode==='f'? INK :'none';
+  const st = `stroke="${INK}" stroke-width="2.4" fill="${f}"`;
+  let s='';
+  if(type==='circle')  s=`<circle cx="${x}" cy="${y}" r="${r}" ${st}/>`;
+  if(type==='square')  s=`<rect x="${x-r}" y="${y-r}" width="${2*r}" height="${2*r}" ${st}/>`;
+  if(type==='triangle')s=`<polygon points="${x},${y-r} ${x+r},${y+r} ${x-r},${y+r}" ${st}/>`;
+  if(type==='diamond') s=`<polygon points="${x},${y-r} ${x+r},${y} ${x},${y+r} ${x-r},${y}" ${st}/>`;
+  if(mode==='d') s+=`<circle cx="${x}" cy="${y}" r="${r*0.3}" fill="${INK}"/>`;
+  return s;
+}
+function multi(type,count,mode){ // 1~3 个小图形布局
+  const pos = count===1? [[30,30]] : count===2? [[19,30],[41,30]] : [[30,18],[18,42],[42,42]];
+  return pos.map(p=>shp(type,p[0],p[1],9,mode)).join('');
+}
+function arrow(deg){
+  return `<g transform="rotate(${deg},30,30)"><polygon points="30,11 42,32 34,32 34,49 26,49 26,32 18,32" fill="${INK}"/></g>`;
+}
+const L_V=`<line x1="30" y1="14" x2="30" y2="46" stroke="${INK}" stroke-width="3"/>`;
+const L_H=`<line x1="14" y1="30" x2="46" y2="30" stroke="${INK}" stroke-width="3"/>`;
+const L_D=`<line x1="16" y1="16" x2="44" y2="44" stroke="${INK}" stroke-width="3"/>`;
+const C_O=shp('circle',30,30,15,'o'), C_DOT=`<circle cx="30" cy="30" r="4.5" fill="${INK}"/>`;
+const S_O=shp('square',30,30,15,'o');
+function quad(keys){ // 四象限圆点 (XOR 题)
+  const P={TL:[18,18],TR:[42,18],BL:[18,42],BR:[42,42]};
+  return keys.map(k=>`<circle cx="${P[k][0]}" cy="${P[k][1]}" r="6" fill="${INK}"/>`).join('');
+}
+function matrixSVG(cells){ // 8 个格子 + 问号
+  let h='<div class="matrix">';
+  for(let i=0;i<8;i++) h+=`<div class="mcell">${cellSVG(cells[i])}</div>`;
+  h+='<div class="mcell"><span class="mq">?</span></div></div>';
+  return h;
+}
+/* 等距立方体堆 */
+function cubeStack(coords){
+  const w=15,h=7.5,zh=15,cx=110,cy=46;
+  const P=(x,y,z)=>[cx+(x-y)*w, cy+(x+y)*h-z*zh];
+  const poly=(pts,fill)=>`<polygon points="${pts.map(p=>p.join(',')).join(' ')}" fill="${fill}" stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"/>`;
+  let svg='';
+  coords.slice().sort((a,b)=>(a[0]+a[1]+a[2])-(b[0]+b[1]+b[2])).forEach(([x,y,z])=>{
+    svg+=poly([P(x,y,z+1),P(x+1,y,z+1),P(x+1,y+1,z+1),P(x,y+1,z+1)],'#FFFFFF');          // 顶
+    svg+=poly([P(x,y+1,z),P(x+1,y+1,z),P(x+1,y+1,z+1),P(x,y+1,z+1)],'#C7D2E0');          // 左前
+    svg+=poly([P(x+1,y,z),P(x+1,y+1,z),P(x+1,y+1,z+1),P(x+1,y,z+1)],'#8FA3BC');          // 右前
+  });
+  return `<svg viewBox="0 0 220 130" width="220" height="130" aria-hidden="true">${svg}</svg>`;
+}
+/* 镜像/旋转图形 */
+const F_PATH=`<path d="M21,12 L21,48 M21,12 L44,12 M21,28 L38,28" stroke="${INK}" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+const L_DOT=`<path d="M21,13 L21,47 L43,47" stroke="${INK}" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="30" cy="22" r="4.5" fill="${INK}"/>`;
+function tf(inner,o){ // o: {rot:deg, mir:bool}
+  let t='';
+  if(o.mir) t+='translate(60,0) scale(-1,1) ';
+  if(o.rot) t+=`rotate(${o.rot},30,30)`;
+  return `<g transform="${t}">${inner}</g>`;
+}
+function bigCell(inner){return `<svg viewBox="0 0 60 60" width="84" height="84" style="border:1.5px solid var(--rule);border-radius:4px;background:#fff" aria-hidden="true">${inner}</svg>`;}
+
+/* ================= 题库(25 题,原创) ================= */
+/* diff: 1 易 2 中 3 难;ans 为正确选项下标 */
+const QS=[
+ /* —— 数列推理 —— */
+ {cat:'数列推理',diff:1,q:'2,4,8,16,( ?)',opts:['24','32','30','36'],ans:1,exp:'每一项是前一项的 2 倍,16×2=32。'},
+ {cat:'数列推理',diff:1,q:'1,1,2,3,5,8,( ?)',opts:['11','12','13','15'],ans:2,exp:'斐波那契数列:每项等于前两项之和,5+8=13。'},
+ {cat:'数列推理',diff:2,q:'3,6,11,18,27,( ?)',opts:['36','38','40','35'],ans:1,exp:'相邻差依次为 3,5,7,9,下一个差是 11,27+11=38。'},
+ {cat:'数列推理',diff:2,q:'2,3,5,9,17,( ?)',opts:['31','33','34','35'],ans:1,exp:'规律为 ×2−1:17×2−1=33。'},
+ {cat:'数列推理',diff:3,q:'4,9,25,49,121,( ?)',opts:['144','169','196','225'],ans:1,exp:'依次是质数 2,3,5,7,11 的平方,下一个质数 13,13²=169。'},
+ /* —— 逻辑推理 —— */
+ {cat:'逻辑推理',diff:1,q:'所有的猫都怕水,咪咪是一只猫。\n由此可以推出:',opts:['咪咪怕水','咪咪不怕水','无法确定咪咪是否怕水','咪咪喜欢游泳'],ans:0,exp:'三段论:大前提 + 小前提 → 咪咪怕水。'},
+ {cat:'逻辑推理',diff:1,q:'小明比小红高,小刚比小明高。\n三人中谁最高?',opts:['小明','小红','小刚','无法确定'],ans:2,exp:'小刚 > 小明 > 小红,传递关系可直接比较。'},
+ {cat:'逻辑推理',diff:2,q:'已知:如果下雨,地面就会湿。\n现在观察到地面是湿的,可以推出:',opts:['一定下过雨','一定没下雨','不能确定是否下过雨','地面不会再干'],ans:2,exp:'"地湿"也可能由洒水等其他原因造成,由结果反推原因(肯定后件)不成立。'},
+ {cat:'逻辑推理',diff:2,q:'有些医生会弹钢琴;所有会弹钢琴的人都有耐心。\n由此可以推出:',opts:['所有医生都有耐心','有些医生有耐心','有耐心的人都是医生','有些医生没有耐心'],ans:1,exp:'"有些医生→会弹钢琴→有耐心",所以至少有些医生有耐心。'},
+ {cat:'逻辑推理',diff:3,q:'五人赛跑,名次互不相同。已知:戊是第一名;甲不是第一名;丁紧跟在甲的后面;乙排在丙的后面。\n如果甲是第二名,那么第三名是谁?',opts:['乙','丙','丁','无法确定'],ans:2,exp:'戊第 1、甲第 2,丁紧跟甲即第 3;剩下丙第 4、乙第 5(乙在丙后)。'},
+ /* —— 言语类比 —— */
+ {cat:'言语类比',diff:1,q:'鸟 : 翅膀  =  鱼 : ( ?)',opts:['水','鳞片','鳍','尾巴'],ans:2,exp:'翅膀是鸟的运动器官,鳍是鱼的运动器官。'},
+ {cat:'言语类比',diff:1,q:'医生 : 医院  =  教师 : ( ?)',opts:['课本','学校','学生','讲台'],ans:1,exp:'职业与其主要工作场所的对应关系。'},
+ {cat:'言语类比',diff:2,q:'黎明 : 黄昏  =  开始 : ( ?)',opts:['继续','中途','结束','出发'],ans:2,exp:'黎明与黄昏是一天的两端,对应"开始"与"结束"的反义关系。'},
+ {cat:'言语类比',diff:2,q:'章节 : 书  =  月份 : ( ?)',opts:['日历','季节','年','时间'],ans:2,exp:'部分与整体:章节组成书,月份组成年。'},
+ {cat:'言语类比',diff:3,q:'水滴石穿 : 坚持  =  釜底抽薪 : ( ?)',opts:['拖延','根除','冒险','节约'],ans:1,exp:'成语与其核心寓意:釜底抽薪指从根本上解决问题,对应"根除"。'},
+ /* —— 图形推理(3×3 矩阵) —— */
+ {cat:'图形推理',diff:1,svg:matrixSVG([
+    multi('circle',1,'o'),multi('circle',2,'o'),multi('circle',3,'o'),
+    multi('square',1,'o'),multi('square',2,'o'),multi('square',3,'o'),
+    multi('triangle',1,'o'),multi('triangle',2,'o')]),
+  q:'观察 3×3 矩阵的规律,问号处应填入:',
+  opts:[cellSVG(multi('triangle',2,'o')),cellSVG(multi('triangle',3,'o')),cellSVG(multi('square',3,'o')),cellSVG(multi('triangle',1,'o'))],
+  svgOpts:true,ans:1,exp:'每行图形相同、数量从左到右为 1、2、3;第三行应为 3 个三角形。'},
+ {cat:'图形推理',diff:2,svg:matrixSVG([
+    shp('circle',30,30,13,'o'),shp('circle',30,30,13,'f'),shp('circle',30,30,13,'d'),
+    shp('square',30,30,13,'o'),shp('square',30,30,13,'f'),shp('square',30,30,13,'d'),
+    shp('diamond',30,30,15,'o'),shp('diamond',30,30,15,'f')]),
+  q:'问号处应填入:',
+  opts:[cellSVG(shp('diamond',30,30,15,'f')),cellSVG(shp('diamond',30,30,15,'d')),cellSVG(shp('circle',30,30,13,'d')),cellSVG(shp('diamond',30,30,15,'o'))],
+  svgOpts:true,ans:1,exp:'每行从左到右依次为:空心 → 实心 → 空心带圆点;第三行应为带圆点的菱形。'},
+ {cat:'图形推理',diff:2,svg:matrixSVG([
+    arrow(0),arrow(90),arrow(180),
+    arrow(90),arrow(180),arrow(270),
+    arrow(180),arrow(270)]),
+  q:'箭头按一定角度旋转,问号处应填入:',
+  opts:[cellSVG(arrow(0)),cellSVG(arrow(90)),cellSVG(arrow(180)),cellSVG(arrow(270))],
+  svgOpts:true,ans:0,exp:'每行从左到右顺时针旋转 90°,270°再转 90° 回到向上(0°)。'},
+ {cat:'图形推理',diff:2,svg:matrixSVG([
+    L_V, L_H, L_V+L_H,
+    C_O, C_DOT, C_O+C_DOT,
+    S_O, L_D]),
+  q:'每行第三个图形由前两个叠加而成,问号处应填入:',
+  opts:[cellSVG(S_O+L_D),cellSVG(S_O+C_DOT),cellSVG(C_O+L_D),cellSVG(S_O+L_V)],
+  svgOpts:true,ans:0,exp:'第三列 = 第一列 + 第二列叠加;正方形 + 对角线 = 带对角线的正方形。'},
+ {cat:'图形推理',diff:3,svg:matrixSVG([
+    shp('circle',30,30,13,'o'),shp('square',30,30,13,'f'),shp('triangle',30,32,14,'d'),
+    shp('square',30,30,13,'d'),shp('triangle',30,32,14,'o'),shp('circle',30,30,13,'f'),
+    shp('triangle',30,32,14,'f'),shp('circle',30,30,13,'d')]),
+  q:'每行、每列的形状与填充方式均不重复,问号处应填入:',
+  opts:[cellSVG(shp('square',30,30,13,'o')),cellSVG(shp('square',30,30,13,'f')),cellSVG(shp('triangle',30,32,14,'o')),cellSVG(shp('circle',30,30,13,'o'))],
+  svgOpts:true,ans:0,exp:'双重拉丁方:第三行缺正方形,第三列缺"空心"填充,故为空心正方形。'},
+ {cat:'图形推理',diff:3,svg:matrixSVG([
+    quad(['TL','TR']),quad(['TR','BL']),quad(['TL','BL']),
+    quad(['TL','BR']),quad(['TL','TR','BR']),quad(['TR']),
+    quad(['TL','TR','BL']),quad(['TR','BL','BR'])]),
+  q:'第三个图形由前两个图形"去同存异"得到(同时出现的点消失,只出现一次的点保留),问号处应填入:',
+  opts:[cellSVG(quad(['TL','BR'])),cellSVG(quad(['TL','TR'])),cellSVG(quad(['TR','BL'])),cellSVG(quad(['TL','TR','BL','BR']))],
+  svgOpts:true,ans:0,exp:'异或规则:{左上,右上,左下} ⊕ {右上,左下,右下} = {左上,右下}。'},
+ /* —— 空间想象 —— */
+ {cat:'空间想象',diff:2,svgInline:cubeStack([[0,0,0],[1,0,0],[2,0,0],[0,1,0],[1,1,0],[2,1,0],[0,0,1],[1,0,1]]),
+  q:'下图由若干相同的小立方体堆成(被遮挡处必有支撑),共有多少个小立方体?',
+  opts:['6 个','7 个','8 个','9 个'],ans:2,exp:'底层 3×2 = 6 个,上层 2 个,共 8 个。'},
+ {cat:'空间想象',diff:3,svgInline:cubeStack([[0,0,0],[1,0,0],[2,0,0],[0,1,0],[0,0,1],[0,1,1],[0,0,2]]),
+  q:'同样规则,这个堆叠共有多少个小立方体?',
+  opts:['6 个','7 个','8 个','9 个'],ans:1,exp:'底层 4 个(L 形),第二层 2 个,第三层 1 个,共 7 个。'},
+ {cat:'空间想象',diff:2,svgInline:bigCell(F_PATH),
+  q:'左图经过镜面翻转后,得到的是下列哪个图形?',
+  opts:[bigCell(tf(F_PATH,{rot:90})),bigCell(tf(F_PATH,{mir:true})),bigCell(tf(F_PATH,{rot:180})),bigCell(F_PATH)],
+  svgOpts:true,ans:1,exp:'选项 A、C 只是旋转(与原图同手性),D 是原图;只有 B 是镜像翻转。'},
+ {cat:'空间想象',diff:3,svgInline:bigCell(L_DOT),
+  q:'下列哪个选项与左图是同一个图形(只经过旋转,没有翻转)?',
+  opts:[bigCell(tf(L_DOT,{mir:true})),bigCell(tf(L_DOT,{mir:true,rot:90})),bigCell(tf(L_DOT,{rot:90})),bigCell(tf(L_DOT,{mir:true,rot:180}))],
+  svgOpts:true,ans:2,exp:'判断手性:圆点相对折线的位置在旋转下不变、在镜像下颠倒;只有 C 保持原手性。'},
+];
+
+/* ================= 状态与流程 ================= */
+const TOTAL_SEC = 20*60;
+let answers = new Array(QS.length).fill(null);
+let cur = 0, remain = TOTAL_SEC, timerId = null, startTs = 0;
+
+const $ = id=>document.getElementById(id);
+const scr = {intro:$('scr-intro'), test:$('scr-test'), result:$('scr-result')};
+function show(name){ for(const k in scr) scr[k].classList.toggle('hidden', k!==name); window.scrollTo(0,0); }
+
+$('btn-start').onclick = ()=>{
+  answers.fill(null); cur=0; remain=TOTAL_SEC; startTs=Date.now();
+  buildOMR(); renderQ(); show('test'); startTimer();
+};
+$('btn-prev').onclick = ()=>{ if(cur>0){cur--; renderQ();} };
+$('btn-next').onclick = ()=>{ if(cur<QS.length-1){cur++; renderQ();} };
+$('btn-submit').onclick = ()=>{
+  const blank = answers.filter(a=>a===null).length;
+  if(blank>0 && !confirm(`还有 ${blank} 题未作答,确定交卷吗?`)) return;
+  finish();
+};
+$('btn-retry').onclick = ()=>show('intro');
+
+function startTimer(){
+  clearInterval(timerId);
+  updTimer();
+  timerId = setInterval(()=>{
+    remain--;
+    updTimer();
+    if(remain<=0){ clearInterval(timerId); alert('时间到,自动交卷。'); finish(); }
+  },1000);
+}
+function updTimer(){
+  const m=String(Math.floor(remain/60)).padStart(2,'0'), s=String(remain%60).padStart(2,'0');
+  const t=$('timer'); t.textContent=`${m}:${s}`; t.classList.toggle('low', remain<=120);
+}
+
+function buildOMR(){
+  const box=$('omr'); box.innerHTML='';
+  QS.forEach((_,i)=>{
+    const b=document.createElement('button');
+    b.textContent=i+1; b.title=`第 ${i+1} 题`;
+    b.onclick=()=>{cur=i; renderQ();};
+    box.appendChild(b);
+  });
+}
+function updOMR(){
+  [...$('omr').children].forEach((b,i)=>{
+    b.classList.toggle('done', answers[i]!==null);
+    b.classList.toggle('cur', i===cur);
+  });
+}
+
+function renderQ(){
+  const Q=QS[cur];
+  $('qno').textContent=cur+1;
+  $('qcat').textContent=Q.cat;
+  $('qtext').textContent=Q.q;
+  $('qsvg').innerHTML = Q.svg ? Q.svg : (Q.svgInline||'');
+  const box=$('opts');
+  box.className = 'opts'+(Q.svgOpts?' svgopts':'');
+  box.innerHTML='';
+  Q.opts.forEach((o,i)=>{
+    const b=document.createElement('button');
+    b.className='opt'+(answers[cur]===i?' sel':'');
+    b.innerHTML=`<span class="bub">${'ABCD'[i]}</span><span>${o}</span>`;
+    b.onclick=()=>{
+      answers[cur]=i;
+      renderQ();
+      if(cur<QS.length-1) setTimeout(()=>{cur++; renderQ();}, 260);
+    };
+    box.appendChild(b);
+  });
+  $('btn-prev').disabled = cur===0;
+  $('btn-next').disabled = cur===QS.length-1;
+  updOMR();
+}
+
+/* ================= 计分 ================= */
+function erf(x){ // Abramowitz-Stegun 近似
+  const sg=x<0?-1:1; x=Math.abs(x);
+  const t=1/(1+0.3275911*x);
+  const y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x);
+  return sg*y;
+}
+const phi = z => 0.5*(1+erf(z/Math.SQRT2));
+
+function finish(){
+  clearInterval(timerId);
+  const used = Math.min(TOTAL_SEC, Math.round((Date.now()-startTs)/1000));
+  let got=0, max=0;
+  const cats={};
+  QS.forEach((q,i)=>{
+    max+=q.diff;
+    cats[q.cat]=cats[q.cat]||{g:0,m:0};
+    cats[q.cat].m+=q.diff;
+    if(answers[i]===q.ans){ got+=q.diff; cats[q.cat].g+=q.diff; }
+  });
+  const pct = got/max;
+  /* 离差智商:假设平均作答者加权正确率约 57%,SD 对应 16 个百分点 */
+  let z = (pct-0.57)/0.16;
+  let iq = Math.round(100+15*z);
+  iq = Math.max(65, Math.min(145, iq));
+  z = (iq-100)/15;
+  const pr = Math.round(phi(z)*1000)/10;
+
+  $('iq-num').textContent = iq;
+  $('iq-pct').textContent = `加权得分 ${got} / ${max} · 超过约 ${pr}% 的人群`;
+  $('iq-band').textContent = bandText(iq);
+  $('bell').innerHTML = bellSVG(iq);
+
+  const bb=$('bands'); bb.innerHTML='';
+  Object.keys(cats).forEach(c=>{
+    const p=Math.round(cats[c].g/cats[c].m*100);
+    const row=document.createElement('div'); row.className='band';
+    row.innerHTML=`<span>${c}</span><span class="tr"><span class="fl"></span></span><span class="pv">${p}%</span>`;
+    bb.appendChild(row);
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{ row.querySelector('.fl').style.width=p+'%'; }));
+  });
+
+  const mm=Math.floor(used/60), ss=used%60;
+  $('meta-line').textContent=`答题用时 ${mm} 分 ${String(ss).padStart(2,'0')} 秒 · 答对 ${QS.filter((q,i)=>answers[i]===q.ans).length} / ${QS.length} 题`;
+
+  const rv=$('review'); rv.innerHTML='';
+  QS.forEach((q,i)=>{
+    const ok=answers[i]===q.ans;
+    const ua=answers[i]===null?'未作答':'ABCD'[answers[i]];
+    const d=document.createElement('div'); d.className='rv';
+    d.innerHTML=`<div><span class="tag ${ok?'good':'bad'}">${ok?'✓':'✗'} 第${i+1}题 · ${q.cat}</span>
+      你的答案:${ua} · 正确答案:${'ABCD'[q.ans]}</div>
+      <div class="exp">${q.exp}</div>`;
+    rv.appendChild(d);
+  });
+  show('result');
+}
+
+function bandText(iq){
+  if(iq>=130) return '估测区间:非常优秀(Very Superior)';
+  if(iq>=120) return '估测区间:优秀(Superior)';
+  if(iq>=110) return '估测区间:中上(High Average)';
+  if(iq>=90)  return '估测区间:中等(Average)';
+  if(iq>=80)  return '估测区间:中下(Low Average)';
+  return '估测区间:偏低(Below Average)';
+}
+
+/* 正态分布钟形曲线 + 个人位置标记 */
+function bellSVG(iq){
+  const W=560,H=170,x0=55,x1=145,pad=30;
+  const X=v=>pad+(v-x0)/(x1-x0)*(W-2*pad);
+  const pdf=v=>Math.exp(-((v-100)**2)/(2*15*15));
+  let curve='', area=`M ${X(55)},${H-26} `;
+  for(let v=55;v<=145;v+=1){
+    const y=H-26-pdf(v)*110;
+    curve+=(v===55?'M':'L')+` ${X(v)},${y} `;
+    if(v<=iq) area+=`L ${X(v)},${y} `;
+  }
+  area+=`L ${X(iq)},${H-26} Z`;
+  let ticks='';
+  for(let v=55;v<=145;v+=15){
+    ticks+=`<line x1="${X(v)}" y1="${H-26}" x2="${X(v)}" y2="${H-21}" stroke="#5A6B82" stroke-width="1"/>
+            <text x="${X(v)}" y="${H-7}" text-anchor="middle" font-size="11" font-family="var(--mono)" fill="#5A6B82">${v}</text>`;
+  }
+  const mx=X(iq), my=H-26-pdf(iq)*110;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px" role="img" aria-label="正态分布上的位置">
+    <path d="${area}" fill="rgba(214,64,46,.14)"/>
+    <path d="${curve}" fill="none" stroke="${INK}" stroke-width="2.2"/>
+    <line x1="${mx}" y1="${my}" x2="${mx}" y2="${H-26}" stroke="#D6402E" stroke-width="2.4"/>
+    <circle cx="${mx}" cy="${my}" r="4.5" fill="#D6402E"/>
+    <text x="${mx}" y="${my-10}" text-anchor="middle" font-size="13" font-weight="700" font-family="var(--mono)" fill="#D6402E">${iq}</text>
+    <line x1="${pad}" y1="${H-26}" x2="${W-pad}" y2="${H-26}" stroke="#5A6B82" stroke-width="1.4"/>
+    ${ticks}
+  </svg>`;
+}
+</script>
+</body>
+</html>
