@@ -44,6 +44,20 @@
     border-radius:3px;padding:.4rem .6rem;text-align:center;background:var(--paper)}
   .notice{border-left:4px solid var(--mark);background:#FDF3F1;padding:.8rem 1rem;
     font-size:.85rem;color:#7A2A1E;border-radius:0 4px 4px 0;margin:1.2rem 0}
+  .pledge{border:1.5px solid var(--ok);background:#F0F7F3;color:#1E5C42;
+    border-radius:4px;padding:.85rem 1rem;font-size:.88rem;margin:1.2rem 0;line-height:1.7}
+  .freeline{text-align:center;font-size:.75rem;color:var(--ink-soft);
+    margin-top:.8rem;font-family:var(--mono);letter-spacing:.06em}
+  .redpacket{display:block;width:100%;margin-top:1.3rem;border:none;border-radius:8px;
+    background:linear-gradient(135deg,#E5483A,#C2271B);color:#FFE9B0;
+    padding:1rem;font-size:1.05rem;font-weight:700;letter-spacing:.05em;
+    cursor:pointer;box-shadow:0 4px 14px rgba(214,64,46,.35);font-family:var(--sans)}
+  .redpacket:disabled{background:var(--ink-soft);color:#fff;box-shadow:none;cursor:default}
+  .modal{position:fixed;inset:0;background:rgba(20,30,45,.55);
+    display:flex;align-items:center;justify-content:center;padding:1rem;z-index:50}
+  .modal .mbox{background:#fff;border-radius:8px;max-width:480px;
+    padding:1.8rem;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+  .iq-old{text-decoration:line-through;color:var(--ink-soft);font-size:2.2rem;margin-right:.6rem}
   .btn{
     font-family:var(--sans);font-size:1rem;font-weight:600;letter-spacing:.1em;
     background:var(--ink);color:#fff;border:none;border-radius:4px;
@@ -142,6 +156,9 @@
     <div class="notice">
       声明:本测验为原创题目的在线估测工具,<strong>未经过临床样本标准化</strong>,结果仅供娱乐与自我参考,不能替代由专业人员施测的韦氏(WAIS)、瑞文(RPM)等标准化智力测验。
     </div>
+    <div class="pledge">
+      <strong>✓ 免费承诺(请放心做完):</strong>本测验<strong>全程免费</strong>。查看结果不需要付费、不需要填手机号、不需要转发解锁、不需要注册。本页面是一个纯静态网页,<strong>没有接入任何支付接口</strong>,右键查看源代码即可验证。做完题,分数直接给你——如果有任何页面在最后一步向你收钱,那不是我们。
+    </div>
     <button class="btn" id="btn-start">开始测验</button>
   </section>
 
@@ -162,6 +179,7 @@
       </div>
     </div>
     <div class="omr" id="omr" aria-label="答题卡进度"></div>
+    <p class="freeline">FREE · 全程免费 · 查看结果不收费、不需转发解锁</p>
   </section>
 
   <!-- 结果页 -->
@@ -172,6 +190,7 @@
       <div class="pct" id="iq-pct"></div>
       <div class="bellbox" id="bell"></div>
       <div class="pct" id="iq-band"></div>
+      <button class="redpacket" id="btn-rp">🧧 分享给 3 位好友,领取 ¥10 现金红包</button>
     </div>
     <div class="card">
       <h3 style="margin-bottom:.8rem">各维度表现</h3>
@@ -189,6 +208,17 @@
       </div>
     </div>
   </section>
+</div>
+
+<!-- 第 26 题揭示弹窗 -->
+<div class="modal hidden" id="rp-modal" role="dialog" aria-modal="true" aria-label="情境题揭示">
+  <div class="mbox">
+    <h3 style="margin-bottom:.8rem">这才是本测验真正的最后一题</h3>
+    <p style="margin-bottom:.7rem">没有红包,也<strong>没有任何内容被分享出去</strong>——这个按钮不会触发任何分享动作,你的好友不会收到任何东西。</p>
+    <p style="margin-bottom:.7rem">它是一道<strong>情境判断题(抗诱导)</strong>:刚看到自己的分数、注意力最放松的时刻,正是"分享领现金""付费解锁完整报告"这类话术的高发场景。我们在首页承诺过全程没有套路收费,这个承诺仍然有效——但识别套路本身,也是认知能力的一部分。</p>
+    <p style="margin-bottom:1rem;font-family:var(--mono);font-size:1.05rem">IQ 估值修正:<span id="rp-old"></span> → <strong style="color:var(--mark)" id="rp-new"></strong>(−5)</p>
+    <button class="btn" id="rp-close">我记住了</button>
+  </div>
 </div>
 
 <script>
@@ -355,6 +385,28 @@ $('btn-submit').onclick = ()=>{
 };
 $('btn-retry').onclick = ()=>show('intro');
 
+/* —— 第 26 题:情境判断(抗诱导) ——
+   按钮不触发任何真实分享;点击这个动作本身即完成测试 */
+let rpDone=false, curIQ=0;
+$('btn-rp').addEventListener('click',()=>{
+  if(rpDone) return;
+  rpDone=true;
+  const newIQ=Math.max(65,curIQ-5);
+  $('rp-old').textContent=curIQ;
+  $('rp-new').textContent=newIQ;
+  $('rp-modal').classList.remove('hidden');
+  $('iq-num').innerHTML=`<span class="iq-old">${curIQ}</span>${newIQ}`;
+  $('iq-band').textContent=bandText(newIQ)+' · 含第 26 题情境修正 −5';
+  $('bell').innerHTML=bellSVG(newIQ);
+  const b=$('btn-rp'); b.disabled=true;
+  b.textContent='第 26 题 · 情境判断:未通过(−5)';
+  const d=document.createElement('div'); d.className='rv';
+  d.innerHTML=`<div><span class="tag bad">✗ 第26题 · 情境判断</span>你点击了"分享领红包" · 修正 −5</div>
+    <div class="exp">该按钮从未触发任何分享,也从来没有红包——这是一道抗诱导情境题:刚看到分数、心情放松时,正是"分享领现金""付费查看完整报告"类套路的高发时刻。</div>`;
+  $('review').appendChild(d);
+});
+$('rp-close').onclick=()=>$('rp-modal').classList.add('hidden');
+
 function startTimer(){
   clearInterval(timerId);
   updTimer();
@@ -442,6 +494,10 @@ function finish(){
   $('iq-pct').textContent = `加权得分 ${got} / ${max} · 超过约 ${pr}% 的人群`;
   $('iq-band').textContent = bandText(iq);
   $('bell').innerHTML = bellSVG(iq);
+  /* 重置第 26 题 */
+  curIQ = iq; rpDone = false;
+  const rp=$('btn-rp'); rp.disabled=false;
+  rp.textContent='🧧 分享给 3 位好友,领取 ¥10 现金红包';
 
   const bb=$('bands'); bb.innerHTML='';
   Object.keys(cats).forEach(c=>{
